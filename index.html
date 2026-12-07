@@ -206,6 +206,7 @@ footer .r{margin-left:auto;text-align:right}
      accidental close does not lose them. Nothing here is sent anywhere. Cleared once the answers are sent. */
   var STORE = 'doctors-ai-poll:' + VERSION;
   var KEEP_MS = 24 * 60 * 60 * 1000;
+  var canStore = (function(){ try { localStorage.setItem(STORE + ':probe', '1'); localStorage.removeItem(STORE + ':probe'); return true; } catch (e) { return false; } })();
   var draft = '';          /* text typed into the last question but not yet finished */
   function save(){
     try {
@@ -270,7 +271,7 @@ footer .r{margin-left:auto;text-align:right}
       'It is informal. This is a pilot poll among colleagues, not a research study. Your answers only help shape the organisers\' thinking. They will not be published or reported.',
       'It is anonymous. We do not ask for your name, email, practice or hospital, and we do not want patient details.',
       'It is voluntary. Skip any question, or stop whenever you like. Because it is anonymous, an answer cannot be removed once it is sent.',
-      'It is short. A few minutes, tap by tap, on your phone or computer. If you are interrupted, this device remembers your place for a day; nothing is sent until you finish.',
+      'It is short. A few minutes, tap by tap, on your phone or computer.' + (canStore ? ' If you are interrupted, this device remembers your place for a day; nothing is sent until you finish.' : ''),
       'It is private. Only the organisers can see the answers, and only ever as a group.'
     ].forEach(function(t){ ul.appendChild(el('li','',t)); });
     card.appendChild(ul);
