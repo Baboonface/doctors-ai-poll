@@ -36,8 +36,12 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17p
 .banner{background:var(--accent);color:#2a2000;font-size:13px;font-weight:600;text-align:center;padding:7px 16px}
 .banner[hidden]{display:none}
 main{flex:1 0 auto;display:flex;justify-content:center;padding:20px 16px 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;width:100%;max-width:560px;
-  padding:24px 20px 20px;align-self:flex-start;box-shadow:0 6px 24px rgba(18,48,58,.08)}
+.col{width:100%;max-width:560px;align-self:flex-start}
+.progress{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin:0 4px 12px}
+.progress[hidden]{display:none}
+.progress span{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s ease}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;width:100%;
+  padding:24px 20px 20px;box-shadow:0 6px 24px rgba(18,48,58,.08)}
 @media (min-width:640px){main{padding-top:48px}.card{padding:34px 34px 26px}}
 .tag{display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
   color:var(--primary);border:1.5px solid var(--primary);border-radius:999px;padding:2px 10px;margin-bottom:14px}
@@ -79,7 +83,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:2px solid v
 @keyframes pop{from{transform:scale(.92);opacity:.4}to{transform:scale(1);opacity:1}}
 .slide{animation:slide .28s ease-out}
 @keyframes slide{from{transform:translateY(8px);opacity:.5}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion: reduce){.pop,.slide{animation:none}.opt{transition:none}}
+@media (prefers-reduced-motion: reduce){.pop,.slide{animation:none}.opt,.progress span{transition:none}}
 footer{flex:0 0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 16px;
   padding:6px 12px 8px;font-size:9px;line-height:1.3;color:var(--mark)}
 footer .r{margin-left:auto;text-align:right}
@@ -87,7 +91,10 @@ footer .r{margin-left:auto;text-align:right}
 </head>
 <body>
 <div class="banner" id="banner" hidden>Test mode. Answers sent from this link are marked as tests and are not counted.</div>
-<main><div class="card" id="card" aria-live="polite"></div></main>
+<main><div class="col">
+  <div class="progress" id="progress" role="progressbar" aria-label="How far through the poll you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
+  <div class="card" id="card" aria-live="polite"></div>
+</div></main>
 <footer>
   <span class="l">&copy; Dr S.A. Mahlasela &amp; Dr L.B. Skosana 2026</span>
   <span class="r">Built with AI &middot; LLM: Claude (Anthropic) &middot; model: Claude Fable 5.2 &middot; version: claude-fable-5-2</span>
@@ -176,6 +183,64 @@ footer .r{margin-left:auto;text-align:right}
 
   if (TEST) document.getElementById('banner').hidden = false;
 
+  /* Progress bar: how many of the questions this person will see are behind them. */
+  var bar = document.getElementById('progress');
+  var fill = bar.firstElementChild;
+  function seenBefore(upto){
+    var n = 0;
+    for (var i = 0; i < QUESTIONS.length && i < upto; i++){
+      if (!(QUESTIONS[i].skipIf && QUESTIONS[i].skipIf(answers))) n++;
+    }
+    return n;
+  }
+  function progress(done){
+    if (done === null){ bar.hidden = true; fill.style.width = '0'; return; }
+    var total = seenBefore(QUESTIONS.length) || 1;
+    var pct = Math.max(3, Math.min(100, Math.round(done / total * 100)));
+    bar.hidden = false;
+    fill.style.width = pct + '%';
+    bar.setAttribute('aria-valuenow', String(pct));
+  }
+
+  /* Resume: unsent answers are remembered on this device only, for one day, so a reload or an
+     accidental close does not lose them. Nothing here is sent anywhere. Cleared once the answers are sent. */
+  var STORE = 'doctors-ai-poll:' + VERSION;
+  var KEEP_MS = 24 * 60 * 60 * 1000;
+  var draft = '';          /* text typed into the last question but not yet finished */
+  function save(){
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ t: Date.now(), idx: idx, answers: answers,
+        sinceCheer: sinceCheer, cheerGap: cheerGap, counted: counted, draft: draft }));
+    } catch (e) {}
+  }
+  function forget(){ draft = ''; try { localStorage.removeItem(STORE); } catch (e) {} }
+  function tidy(a){
+    var out = {};
+    QUESTIONS.forEach(function(q){
+      var v = a ? a[q.id] : undefined;
+      if (q.type === 'single'){ if (typeof v === 'string' && q.opts.indexOf(v) >= 0) out[q.id] = v; }
+      else if (q.type === 'multi'){
+        if (Array.isArray(v)){
+          var keep = v.filter(function(x, i){ return q.opts.indexOf(x) >= 0 && v.indexOf(x) === i; });
+          if (q.max) keep = keep.slice(0, q.max);
+          if (keep.length) out[q.id] = keep;
+        }
+      } else if (typeof v === 'string' && v.trim()){ out[q.id] = v.slice(0, 600); }
+    });
+    return out;
+  }
+  function load(){
+    try {
+      var s = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (!s || typeof s !== 'object' || typeof s.t !== 'number' || !(Date.now() - s.t >= 0 && Date.now() - s.t < KEEP_MS)
+          || typeof s.idx !== 'number' || s.idx < 0 || s.idx > QUESTIONS.length){ forget(); return null; }
+      s.idx = Math.floor(s.idx);
+      s.answers = tidy(s.answers);
+      if (s.idx === 0 && Object.keys(s.answers).length === 0){ forget(); return null; }
+      return s;
+    } catch (e) { return null; }
+  }
+
   function el(tag, cls, text){
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -195,7 +260,7 @@ footer .r{margin-left:auto;text-align:right}
   }
 
   function welcome(){
-    clear(); idx = -1;
+    clear(); idx = -1; progress(null);
     card.className = 'card slide';
     card.appendChild(el('span','tag','Informal pilot poll'));
     card.appendChild(el('h1','', 'Doctors and AI: a quick, informal poll'));
@@ -205,7 +270,7 @@ footer .r{margin-left:auto;text-align:right}
       'It is informal. This is a pilot poll among colleagues, not a research study. Your answers only help shape the organisers\' thinking. They will not be published or reported.',
       'It is anonymous. We do not ask for your name, email, practice or hospital, and we do not want patient details.',
       'It is voluntary. Skip any question, or stop whenever you like. Because it is anonymous, an answer cannot be removed once it is sent.',
-      'It is short. A few minutes, tap by tap, on your phone or computer.',
+      'It is short. A few minutes, tap by tap, on your phone or computer. If you are interrupted, this device remembers your place for a day; nothing is sent until you finish.',
       'It is private. Only the organisers can see the answers, and only ever as a group.'
     ].forEach(function(t){ ul.appendChild(el('li','',t)); });
     card.appendChild(ul);
@@ -229,11 +294,39 @@ footer .r{margin-left:auto;text-align:right}
     top();
   }
 
+  function welcomeBack(s){
+    clear(); idx = -1; progress(null);
+    card.className = 'card slide';
+    card.appendChild(el('span','tag','Welcome back'));
+    var h = el('h1','', 'Carry on where you left off?'); h.id = 'resume-title';
+    card.appendChild(h);
+    card.appendChild(el('p','', 'You were partway through this poll. Your earlier answers are kept on this device only and have not been sent.'));
+    var row = el('div','row');
+    var again = el('button','btn ghost','Start again'); again.type = 'button'; again.id = 'resume-restart';
+    again.addEventListener('click', function(){ forget(); answers = {}; sinceCheer = 0; cheerGap = 2; counted = {}; welcome(); });
+    var go = el('button','btn','Carry on'); go.type = 'button'; go.id = 'resume-go';
+    go.addEventListener('click', function(){
+      answers = s.answers;
+      sinceCheer = typeof s.sinceCheer === 'number' && s.sinceCheer >= 0 && s.sinceCheer < 3 ? Math.floor(s.sinceCheer) : 0;
+      cheerGap = s.cheerGap === 3 ? 3 : 2;
+      counted = {};
+      if (s.counted && typeof s.counted === 'object') QUESTIONS.forEach(function(q){ if (s.counted[q.id] === true) counted[q.id] = true; });
+      draft = typeof s.draft === 'string' ? s.draft.slice(0, 600) : '';
+      idx = s.idx >= QUESTIONS.length ? QUESTIONS.length : nextIndex(s.idx - 1, 1);
+      show();
+    });
+    row.appendChild(again); row.appendChild(go);
+    card.appendChild(row);
+    top();
+  }
+
   function show(){
     if (idx >= QUESTIONS.length) return finish();
     if (idx < 0) return welcome();
     clear();
     var q = QUESTIONS[idx];
+    progress(seenBefore(idx));
+    save();
     card.className = 'card slide';
     var h = el('h2','', q.q); h.id = 'qtext'; h.tabIndex = -1;
     card.appendChild(h);
@@ -287,7 +380,8 @@ footer .r{margin-left:auto;text-align:right}
     } else {
       var ta = el('textarea'); ta.id = 'free-text'; ta.maxLength = 600;
       ta.setAttribute('aria-labelledby','qtext');
-      ta.value = answers[q.id] || '';
+      ta.value = answers[q.id] || draft || '';
+      ta.addEventListener('input', function(){ draft = ta.value.slice(0, 600); save(); });
       card.appendChild(ta);
       nextBtn = el('button','btn','Finish'); nextBtn.type = 'button';
       nextBtn.addEventListener('click', function(){
@@ -318,6 +412,7 @@ footer .r{margin-left:auto;text-align:right}
      then every third answer, in turn, and never before the closing thank-you card. */
   function answered(q){
     if (!counted[q.id]) { counted[q.id] = true; sinceCheer++; }
+    save();
     var isLast = nextIndex(idx, 1) >= QUESTIONS.length;
     if (!isLast && sinceCheer >= cheerGap){
       sinceCheer = 0;
@@ -339,6 +434,7 @@ footer .r{margin-left:auto;text-align:right}
 
   function cheer(q){
     clear();
+    progress(seenBefore(idx) + 1);
     card.className = 'card';
     var box = el('div','cheer pop');
     box.appendChild(sparkSvg());
@@ -357,6 +453,7 @@ footer .r{margin-left:auto;text-align:right}
     idx = QUESTIONS.length;
     if (sent) return thanks(true);
     if (Object.keys(answers).length === 0) return thanks(false);
+    save();
     send();
   }
 
@@ -364,6 +461,7 @@ footer .r{margin-left:auto;text-align:right}
     if (sending) return;
     sending = true;
     clear();
+    progress(seenBefore(QUESTIONS.length));
     card.className = 'card slide';
     var h = el('h2','', 'Sending your answers…'); h.id = 'sending';
     card.appendChild(h);
@@ -396,6 +494,8 @@ footer .r{margin-left:auto;text-align:right}
 
   function thanks(stored){
     clear();
+    forget();
+    progress(null);
     card.className = 'card slide';
     card.appendChild(sparkSvg());
     var h = el('h1','', 'That is it. Thank you, colleague.'); h.id = 'thanks';
@@ -410,7 +510,8 @@ footer .r{margin-left:auto;text-align:right}
     top();
   }
 
-  welcome();
+  var saved = load();
+  if (saved) welcomeBack(saved); else welcome();
 })();
 </script>
 </body>
