@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="A short, anonymous, informal poll for doctors in South Africa about using AI at work.">
+<title>Doctors and AI pilot poll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one calm card in the middle of the screen, one question at a time, big thumb-sized answers, a warm marigold cheer after every second or third answer. */
+:root{
+  --bg:#e9f1f0; --card:#ffffff; --ink:#12303a; --muted:#56707a;
+  --primary:#0f6e6a; --primary-ink:#ffffff; --accent:#f2b01e; --line:#c9d9d8;
+  --soft:#f3f8f7; --mark:#b9c9c8;
+  --display:"Bricolage Grotesque","Trebuchet MS","Segoe UI",sans-serif;
+  --body:"Figtree","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1f24; --card:#14313a; --ink:#eaf4f3; --muted:#9db6bb;
+    --primary:#3fb8ae; --primary-ink:#06201f; --accent:#f5bd3a; --line:#2b4c55;
+    --soft:#1a3c46; --mark:#35535b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c1f24; --card:#14313a; --ink:#eaf4f3; --muted:#9db6bb;
+  --primary:#3fb8ae; --primary-ink:#06201f; --accent:#f5bd3a; --line:#2b4c55;
+  --soft:#1a3c46; --mark:#35535b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+.banner{background:var(--accent);color:#2a2000;font-size:13px;font-weight:600;text-align:center;padding:7px 16px}
+.banner[hidden]{display:none}
+main{flex:1 0 auto;display:flex;justify-content:center;padding:20px 16px 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;width:100%;max-width:560px;
+  padding:24px 20px 20px;align-self:flex-start;box-shadow:0 6px 24px rgba(18,48,58,.08)}
+@media (min-width:640px){main{padding-top:48px}.card{padding:34px 34px 26px}}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--primary);border:1.5px solid var(--primary);border-radius:999px;padding:2px 10px;margin-bottom:14px}
+h1,h2{font-family:var(--display);font-weight:700;line-height:1.18;margin:0 0 12px;text-wrap:balance}
+h1{font-size:30px}
+h2{font-size:24px}
+@media (min-width:640px){h1{font-size:36px}h2{font-size:27px}}
+p{margin:0 0 12px}
+.hint{color:var(--muted);font-size:15px;margin-bottom:14px}
+ul.plain{margin:0 0 14px;padding-left:20px}
+ul.plain li{margin-bottom:6px}
+.small{font-size:14px;color:var(--muted)}
+.small a{color:var(--primary)}
+.opts{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.opt{font:inherit;color:var(--ink);text-align:left;background:var(--soft);border:2px solid var(--line);
+  border-radius:14px;padding:13px 16px;min-height:54px;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;
+  transition:border-color .15s, transform .1s}
+.opt:hover{border-color:var(--primary)}
+.opt:active{transform:scale(.985)}
+.opt:focus-visible,.btn:focus-visible,.link:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--primary);background:var(--card);font-weight:600}
+.dot{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--muted)}
+.multi .dot{border-radius:6px}
+.opt[aria-pressed="true"] .dot{background:var(--primary);border-color:var(--primary);box-shadow:inset 0 0 0 3px var(--card)}
+textarea{font:inherit;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:14px;
+  width:100%;min-height:120px;padding:12px 14px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
+.btn{font:inherit;font-weight:600;background:var(--primary);color:var(--primary-ink);border:0;border-radius:999px;
+  padding:13px 26px;min-height:50px;cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--primary);border:2px solid var(--primary)}
+.link{font:inherit;font-size:15px;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:10px 4px;min-height:44px}
+.check{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:13px 14px;margin:14px 0 4px;cursor:pointer}
+.check input{width:22px;height:22px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--primary)}
+.cheer{text-align:center;padding:34px 6px 30px}
+.cheer .spark, .spark{width:64px;height:64px;margin:0 auto 14px;display:block}
+.cheer p{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.25;margin:0;text-wrap:balance}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:.4}to{transform:scale(1);opacity:1}}
+.slide{animation:slide .28s ease-out}
+@keyframes slide{from{transform:translateY(8px);opacity:.5}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.pop,.slide{animation:none}.opt{transition:none}}
+footer{flex:0 0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 16px;
+  padding:6px 12px 8px;font-size:9px;line-height:1.3;color:var(--mark)}
+footer .r{margin-left:auto;text-align:right}
+</style>
+</head>
+<body>
+<div class="banner" id="banner" hidden>Test mode. Answers sent from this link are marked as tests and are not counted.</div>
+<main><div class="card" id="card" aria-live="polite"></div></main>
+<footer>
+  <span class="l">&copy; Dr S.A. Mahlasela &amp; Dr L.B. Skosana 2026</span>
+  <span class="r">Built with AI &middot; LLM: Claude (Anthropic) &middot; model: Claude Fable 5.2 &middot; version: claude-fable-5-2</span>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  /* Where answers go. The key below is a publishable key: it can only add a row to the answers table.
+     It cannot read, change or delete anything. Opening the page with ?test=1 marks the answers as a test. */
+  var API = 'https://qsbeogjatfiojryxtqpj.supabase.co/rest/v1/ai_poll_responses';
+  var KEY = 'sb_publishable_d9qPl-f2g75Expvpd7I2DQ_zoQsEPcA';
+  var TEST = /[?&]test=1(&|$)/.test(location.search);
+  var VERSION = TEST ? 'test' : 'pilot-1';
+  var CONTACT = 'elmedgastro@gmail.com';
+
+  var AGREE = ['Strongly agree','Agree','Neutral','Disagree','Strongly disagree'];
+
+  var QUESTIONS = [
+    { id:'stage', type:'single', q:'First, the easy one. Where are you in your career?',
+      opts:['Intern or community service','Medical officer or GP','Registrar','Specialist or consultant','Other'],
+      cheer:['Lovely, thank you. Off we go.','Great start. Thank you.'] },
+    { id:'sector', type:'single', q:'Where do you mostly work?',
+      opts:['Public sector','Private sector','Both public and private','University, research or other'],
+      cheer:['Noted. Every sector counts here.','Thank you. That helps us read the room.'] },
+    { id:'use', type:'single', q:'How often do you use AI tools for work?',
+      hint:'Think chatbots such as ChatGPT, Claude, Gemini or Copilot, AI scribes, or AI inside your clinical software.',
+      opts:['Most days','About once a week','Now and then','Never'],
+      cheer:['Thanks. Users and non-users are equally welcome.','Good to know. No right or wrong answers here.'] },
+    { id:'tasks', type:'multi', q:'What do you use AI for?', hint:'Tap all that apply.',
+      skipIf:function(a){return a.use==='Never';},
+      opts:['Looking up clinical information','Drafting notes, letters or reports','Patient emails, messages or practice admin','Research, writing or studying','Transcribing dictation or consultations','Reading images, slides or lab results','Billing or coding','Something else'],
+      cheer:['That is a useful picture. Thank you.','Brilliant. This is exactly what we wanted to see.'] },
+    { id:'ptdata', type:'single', q:'Honest moment. Have you ever typed patient details into a public AI tool?',
+      hint:'This is anonymous. Nobody can trace your answer back to you.',
+      skipIf:function(a){return a.use==='Never';},
+      opts:['Never','Only after removing identifying details','Yes, with identifying details','Prefer not to say'],
+      cheer:['Thank you for the honesty. That is what anonymous is for.','Appreciated. Candid answers make this worth doing.'] },
+    { id:'booklet20', type:'single', q:'The HPCSA has a guideline on using AI, called Booklet 20. How well do you know it?',
+      opts:['I have read it','I have heard of it but not read it','This is news to me'],
+      cheer:['Thanks. You are in good company whichever you picked.','Noted, and no judgement at all.'] },
+    { id:'policy', type:'single', q:'Does your workplace have rules about using AI?',
+      opts:['Yes, a written policy','Only informal guidance','No rules that I know of','I do not know'],
+      cheer:['Helpful. That is one of the big questions for us.','Thank you. You are flying through this.'] },
+    { id:'account', type:'single', q:'An AI tool gives wrong advice and a patient is harmed. Who should mainly be accountable?',
+      opts:['The doctor who used it','The hospital or practice that put it in place','The company that made it','All of them, shared','Not sure'],
+      cheer:['A tough one, and you answered it. Thank you.','Thanks. There is real debate on this one.'] },
+    { id:'tellpt', type:'single', q:'Should patients be told when AI is used in their care?',
+      hint:'For example, an AI scribe listening to the consultation.',
+      opts:['Yes, always','Only when it influences a clinical decision','Not necessary','Not sure'],
+      cheer:['Thank you. Patients will thank you too.','Noted. Nicely done.'] },
+    { id:'language', type:'single', q:'Have you seen AI tools struggle with South African languages or accents, or with switching between languages mid-sentence?',
+      opts:['Yes, often','Sometimes','No, they cope well','I have not tried'],
+      cheer:['Siyabonga. Dankie. Thank you.','Thanks. Language matters a great deal to us.'] },
+    { id:'trustless', type:'single', q:'"If a colleague tells me AI helped with their work, I trust the work less."', hint:'How do you feel about this statement?',
+      opts:AGREE, cheer:['Thank you for being frank.','Noted. Your view is the point.'] },
+    { id:'graded', type:'single', q:'Which declaration would be more useful to you as a reader or examiner?',
+      opts:['A simple "AI was used" or "AI was not used"','A short graded statement: which tool, for which task, how much, and how a person checked it','No declaration is needed','Not sure'],
+      cheer:['Thanks. That one goes straight to the heart of our paper.','Very helpful. Thank you.'] },
+    { id:'declare', type:'multi', q:'Where is the line? Which uses of AI should an author or student have to declare?', hint:'Tap all that apply.',
+      opts:['Spelling and grammar checks','Transcribing dictation','Searching for articles','Summarising articles','Drafting text','Analysing data','None of these'],
+      exclusive:'None of these',
+      cheer:['Thank you. We have been arguing about this line ourselves.','Excellent. That will settle a debate between the authors.'] },
+    { id:'detectors', type:'single', q:'"AI-detection software should be used to judge the work of students and authors."', hint:'How do you feel about this statement?',
+      opts:AGREE, cheer:['Noted. Thank you for weighing in.','Thanks. Nearly there.'] },
+    { id:'effort', type:'single', q:'"Work that took long, hard hours deserves more credit than work of the same quality done faster with AI."', hint:'How do you feel about this statement?',
+      opts:AGREE, cheer:['A spicy one. Thank you for answering it.','Thanks. That one always starts a conversation.'] },
+    { id:'priorities', type:'multi', max:3, q:'If South African healthcare got AI rules tomorrow, what should they sort out first?', hint:'Pick up to three.',
+      opts:['Who is accountable for each AI tool','A list of every AI tool in use, ranked by risk','Protecting patient data and vetting vendors','Proof the tool works for local patients','Keeping human judgement in charge','Telling patients and declaring AI use honestly','Security against leaks and misuse','Monitoring tools and reporting incidents','Training for every health worker','Fairness across languages and sectors'],
+      cheer:['Wonderful. That is your vote on the priorities.','Thank you. One more and you are done.'] },
+    { id:'onething', type:'text', q:'Last one. In your own words, what is the one thing you would want AI rules in healthcare to fix?',
+      hint:'Optional. Please do not include names, patient details or your workplace.',
+      cheer:['Thank you. That is gold.','Thank you. Every word gets read.'] }
+  ];
+
+  var card = document.getElementById('card');
+  var answers = {};
+  var idx = -1;            /* -1 welcome, QUESTIONS.length = end */
+  var timer = null;
+  var sinceCheer = 0;      /* answers given since the last cheer */
+  var cheerGap = 2;        /* a cheer after two answers, then after three, in turn */
+  var sent = false;        /* true once this visit's answers have been stored */
+  var sending = false;
+
+  if (TEST) document.getElementById('banner').hidden = false;
+
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function clear(){ if (timer){ clearTimeout(timer); timer = null; } while (card.firstChild) card.removeChild(card.firstChild); }
+  function top(){ try { window.scrollTo(0,0); } catch(e){} }
+
+  function nextIndex(from, dir){
+    var i = from + dir;
+    while (i >= 0 && i < QUESTIONS.length && QUESTIONS[i].skipIf && QUESTIONS[i].skipIf(answers)){
+      delete answers[QUESTIONS[i].id];
+      i += dir;
+    }
+    return i;
+  }
+
+  function welcome(){
+    clear(); idx = -1;
+    card.className = 'card slide';
+    card.appendChild(el('span','tag','Informal pilot poll'));
+    card.appendChild(el('h1','', 'Doctors and AI: a quick, informal poll'));
+    card.appendChild(el('p','', 'This is a short survey about how doctors use AI at work.'));
+    var ul = el('ul','plain');
+    [
+      'It is informal. This is a pilot poll among colleagues, not a research study. Your answers only help shape the organisers\' thinking. They will not be published or reported.',
+      'It is anonymous. We do not ask for your name, email, practice or hospital, and we do not want patient details.',
+      'It is voluntary. Skip any question, or stop whenever you like. Because it is anonymous, an answer cannot be removed once it is sent.',
+      'It is short. A few minutes, tap by tap, on your phone or computer.',
+      'It is private. Only the organisers can see the answers, and only ever as a group.'
+    ].forEach(function(t){ ul.appendChild(el('li','',t)); });
+    card.appendChild(ul);
+    var contact = el('p','small','Questions? Email ');
+    var a = el('a','',CONTACT); a.href = 'mailto:' + CONTACT;
+    contact.appendChild(a);
+    card.appendChild(contact);
+
+    var lab = el('label','check');
+    var cb = el('input'); cb.type = 'checkbox'; cb.id = 'consent';
+    lab.appendChild(cb);
+    lab.appendChild(el('span','', 'I am a medical doctor working or training in South Africa, I am 18 or older, and I am happy to take part.'));
+    card.appendChild(lab);
+
+    var row = el('div','row');
+    var go = el('button','btn',"Let's go"); go.type = 'button'; go.id = 'start'; go.disabled = true;
+    cb.addEventListener('change', function(){ go.disabled = !cb.checked; });
+    go.addEventListener('click', function(){ idx = nextIndex(-1, 1); show(); });
+    row.appendChild(go);
+    card.appendChild(row);
+    top();
+  }
+
+  function show(){
+    if (idx >= QUESTIONS.length) return finish();
+    if (idx < 0) return welcome();
+    clear();
+    var q = QUESTIONS[idx];
+    card.className = 'card slide';
+    var h = el('h2','', q.q); h.id = 'qtext'; h.tabIndex = -1;
+    card.appendChild(h);
+    if (q.hint) card.appendChild(el('p','hint', q.hint));
+
+    var nextBtn = null;
+    if (q.type === 'single'){
+      var box = el('div','opts');
+      q.opts.forEach(function(o){
+        var b = el('button','opt'); b.type = 'button';
+        b.setAttribute('aria-pressed', answers[q.id] === o ? 'true' : 'false');
+        b.appendChild(el('span','dot')); b.appendChild(el('span','',o));
+        b.addEventListener('click', function(){
+          if (timer) return;
+          answers[q.id] = o;
+          Array.prototype.forEach.call(box.children, function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          timer = setTimeout(function(){ timer = null; answered(q); }, 220);
+        });
+        box.appendChild(b);
+      });
+      card.appendChild(box);
+    } else if (q.type === 'multi'){
+      var chosen = (answers[q.id] || []).slice();
+      var mbox = el('div','opts multi');
+      var buttons = [];
+      var sync = function(){
+        buttons.forEach(function(p){ p.b.setAttribute('aria-pressed', chosen.indexOf(p.o) >= 0 ? 'true' : 'false'); });
+        if (nextBtn) nextBtn.disabled = chosen.length === 0;
+      };
+      q.opts.forEach(function(o){
+        var b = el('button','opt'); b.type = 'button';
+        b.appendChild(el('span','dot')); b.appendChild(el('span','',o));
+        b.addEventListener('click', function(){
+          var at = chosen.indexOf(o);
+          if (at >= 0) { chosen.splice(at,1); }
+          else {
+            if (q.exclusive && o === q.exclusive) chosen = [];
+            if (q.exclusive && chosen.indexOf(q.exclusive) >= 0) chosen = [];
+            if (q.max && chosen.length >= q.max) chosen.shift();
+            chosen.push(o);
+          }
+          sync();
+        });
+        buttons.push({b:b,o:o});
+        mbox.appendChild(b);
+      });
+      card.appendChild(mbox);
+      nextBtn = el('button','btn','Next'); nextBtn.type = 'button';
+      nextBtn.addEventListener('click', function(){ answers[q.id] = chosen.slice(); answered(q); });
+      sync();
+    } else {
+      var ta = el('textarea'); ta.id = 'free-text'; ta.maxLength = 600;
+      ta.setAttribute('aria-labelledby','qtext');
+      ta.value = answers[q.id] || '';
+      card.appendChild(ta);
+      nextBtn = el('button','btn','Finish'); nextBtn.type = 'button';
+      nextBtn.addEventListener('click', function(){
+        var v = ta.value.replace(/\s+/g,' ').trim();
+        if (v) { answers[q.id] = v; answered(q); } else { delete answers[q.id]; advance(); }
+      });
+    }
+
+    var row = el('div','row');
+    var left = el('div');
+    var back = el('button','link','Back'); back.type = 'button';
+    back.addEventListener('click', function(){ idx = nextIndex(idx, -1); show(); });
+    left.appendChild(back);
+    if (q.type !== 'text'){
+      var skip = el('button','link','Skip this one'); skip.type = 'button';
+      skip.addEventListener('click', function(){ delete answers[q.id]; advance(); });
+      left.appendChild(skip);
+    }
+    row.appendChild(left);
+    if (nextBtn) row.appendChild(nextBtn);
+    card.appendChild(row);
+    top();
+  }
+
+  function advance(){ idx = nextIndex(idx, 1); show(); }
+
+  /* Called when a question is answered (not skipped). Shows a cheer only after every second,
+     then every third answer, in turn, and never before the closing thank-you card. */
+  function answered(q){
+    sinceCheer++;
+    var isLast = nextIndex(idx, 1) >= QUESTIONS.length;
+    if (!isLast && sinceCheer >= cheerGap){
+      sinceCheer = 0;
+      cheerGap = cheerGap === 2 ? 3 : 2;
+      cheer(q);
+    } else {
+      advance();
+    }
+  }
+
+  function sparkSvg(){
+    var ns = 'http://www.w3.org/2000/svg';
+    var s = document.createElementNS(ns,'svg'); s.setAttribute('viewBox','0 0 64 64'); s.setAttribute('class','spark'); s.setAttribute('aria-hidden','true');
+    var c = document.createElementNS(ns,'circle'); c.setAttribute('cx','32'); c.setAttribute('cy','32'); c.setAttribute('r','30'); c.setAttribute('fill','var(--accent)');
+    var p = document.createElementNS(ns,'path'); p.setAttribute('d','M10 34h12l5-14 8 26 6-18 3 6h10');
+    p.setAttribute('fill','none'); p.setAttribute('stroke','#12303a'); p.setAttribute('stroke-width','3.5'); p.setAttribute('stroke-linecap','round'); p.setAttribute('stroke-linejoin','round');
+    s.appendChild(c); s.appendChild(p); return s;
+  }
+
+  function cheer(q){
+    clear();
+    card.className = 'card';
+    var box = el('div','cheer pop');
+    box.appendChild(sparkSvg());
+    var lines = q.cheer || ['Thank you.'];
+    box.appendChild(el('p','', lines[Math.floor(Math.random()*lines.length)]));
+    card.appendChild(box);
+    var done = false;
+    var go = function(){ if (done) return; done = true; box.removeEventListener('click', go); advance(); };
+    box.addEventListener('click', go);
+    timer = setTimeout(go, 1500);
+    top();
+  }
+
+  /* End of the poll: store the answers once, then thank the person. */
+  function finish(){
+    idx = QUESTIONS.length;
+    if (sent) return thanks(true);
+    if (Object.keys(answers).length === 0) return thanks(false);
+    send();
+  }
+
+  function send(){
+    if (sending) return;
+    sending = true;
+    clear();
+    card.className = 'card slide';
+    var h = el('h2','', 'Sending your answers…'); h.id = 'sending';
+    card.appendChild(h);
+    card.appendChild(el('p','hint', 'One moment.'));
+    top();
+    var ok = function(){ sending = false; sent = true; thanks(true); };
+    var bad = function(){ sending = false; failed(); };
+    try {
+      fetch(API, {
+        method: 'POST',
+        headers: { 'apikey': KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ poll_version: VERSION, answers: answers })
+      }).then(function(r){ if (r.ok) ok(); else bad(); }, bad);
+    } catch (e) { bad(); }
+  }
+
+  function failed(){
+    clear();
+    card.className = 'card slide';
+    var h = el('h2','', 'Your answers did not send'); h.id = 'send-failed';
+    card.appendChild(h);
+    card.appendChild(el('p','', 'This is usually a weak connection. Your answers are still here while this page stays open.'));
+    var row = el('div','row');
+    var again = el('button','btn','Try again'); again.type = 'button'; again.id = 'retry';
+    again.addEventListener('click', send);
+    row.appendChild(again);
+    card.appendChild(row);
+    top();
+  }
+
+  function thanks(stored){
+    clear();
+    card.className = 'card slide';
+    card.appendChild(sparkSvg());
+    var h = el('h1','', 'That is it. Thank you, colleague.'); h.id = 'thanks';
+    card.appendChild(h);
+    if (stored){
+      card.appendChild(el('p','', 'You have just helped shape better thinking on AI in South African healthcare. We are grateful for your time and your candour.'));
+      card.appendChild(el('p','hint', 'AI governance is a team sport, and you have just played your part.'));
+      card.appendChild(el('p','small', 'Your answers have been sent. You can close this page.'));
+    } else {
+      card.appendChild(el('p','', 'You skipped every question, so nothing was sent. Thank you for looking in.'));
+    }
+    top();
+  }
+
+  welcome();
+})();
+</script>
+</body>
+</html>
