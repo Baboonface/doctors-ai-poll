@@ -170,6 +170,7 @@ footer .r{margin-left:auto;text-align:right}
   var timer = null;
   var sinceCheer = 0;      /* answers given since the last cheer */
   var cheerGap = 2;        /* a cheer after two answers, then after three, in turn */
+  var counted = {};        /* questions already counted towards a cheer, so going back and answering again does not count twice */
   var sent = false;        /* true once this visit's answers have been stored */
   var sending = false;
 
@@ -316,7 +317,7 @@ footer .r{margin-left:auto;text-align:right}
   /* Called when a question is answered (not skipped). Shows a cheer only after every second,
      then every third answer, in turn, and never before the closing thank-you card. */
   function answered(q){
-    sinceCheer++;
+    if (!counted[q.id]) { counted[q.id] = true; sinceCheer++; }
     var isLast = nextIndex(idx, 1) >= QUESTIONS.length;
     if (!isLast && sinceCheer >= cheerGap){
       sinceCheer = 0;
